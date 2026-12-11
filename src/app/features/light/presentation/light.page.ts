@@ -84,7 +84,8 @@ export class LightPageComponent implements OnInit {
     if (reply.lightAction) this.setLightState(reply.lightAction);
   }
 
-  sendChat(): void {
+  sendChat(event: Event): void {
+    event.preventDefault();
     this.askDemo(this.chatControl.value);
   }
 

@@ -117,7 +117,7 @@
             <button mat-stroked-button type="button" (click)="askDemo('Enciende el LED')">Encender LED</button>
             <button mat-stroked-button type="button" (click)="askDemo('¿Qué herramientas tienes?')">Herramientas</button>
           </div>
-          <form class="chat-form" (ngSubmit)="sendChat()">
+          <form class="chat-form" (submit)="sendChat($event)">
             <label for="demo-chat-question">Pregunta a Sócrates</label>
             <div class="chat-input-row">
               <input id="demo-chat-question" [formControl]="chatControl" maxlength="250" placeholder="¿Cuál es la temperatura?" autocomplete="off" />

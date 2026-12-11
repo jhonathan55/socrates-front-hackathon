@@ -1,16 +1,16 @@
 # Sócrates Hackathon · Frontend
 
-Frontend Angular de Sócrates. El MVP de hackatón funciona sin backend: el acceso, las lecturas ambientales, la alerta y el LED son simulados en el navegador.
+Frontend Angular de Sócrates con Supabase Auth, tablas con escenarios ficticios y estado del LED virtual. El acceso rápido de demo funciona sin registro para una presentación inmediata.
 
 ## Recorrido de la demo
 
-1. Abre `/login` y pulsa **Entrar con cuenta de prueba**. También sirve cualquier correo válido con una contraseña ficticia.
-2. En la sala de control verás 24 °C, 55 % de humedad y el LED apagado.
+1. Abre `/login` y pulsa **Entrar con cuenta de prueba** para la demo local. Para probar Supabase Auth, crea una cuenta real en `/register`, confirma el correo si se solicita y luego inicia sesión.
+2. En la sala de control verás 24 °C, 55 % de humedad y el LED apagado. La pantalla indica si los escenarios se cargaron desde Supabase.
 3. Pulsa **Simular anomalía**: las lecturas pasan a 38,6 °C y 23 %, se muestra una alerta y una explicación predefinida.
-4. Enciende o apaga el LED virtual, recarga la página y comprueba que se conserva el estado.
-5. Restablece las lecturas, cierra sesión y prueba el formulario de registro; este inicia una sesión de demo.
+4. Enciende o apaga el LED virtual y recarga la página. Con una cuenta de Supabase, el LED se guarda en `demo_device_state` por usuario; con la demo local se guarda solo en el navegador.
+5. Restablece las lecturas y cierra sesión.
 
-La sesión se guarda únicamente en la pestaña durante un máximo de ocho horas. Los datos del dispositivo se guardan en el almacenamiento local del navegador. **No se guarda la contraseña.** El acceso de prueba no es autenticación real: no introduzcas credenciales personales.
+La sesión de demo local se guarda en la pestaña durante un máximo de ocho horas. Supabase Auth administra por separado las sesiones reales; el formulario no guarda la contraseña. No uses una contraseña personal en la demo local.
 
 ## Desarrollo local
 
@@ -21,7 +21,19 @@ npm ci
 npm start
 ```
 
-La configuración actual activa `demoMode` en desarrollo y producción. No se realizan solicitudes a la API para los flujos de la demo.
+La configuración activa `demoMode` para los sensores y el LED virtual. Angular consulta `demo_scenarios` mediante la Data API y la clave **publishable** de Supabase. Supabase Auth gestiona registro, ingreso y salida; cuando el proyecto no responde, los escenarios pasan a valores locales. Nunca agregues la clave secreta o `service_role` al frontend.
+
+## Datos y permisos
+
+La migración `supabase/migrations/20261210000000_demo_scenarios.sql` crea tres tablas con RLS:
+
+| Tabla | Uso | Acceso desde el navegador |
+| --- | --- | --- |
+| `demo_scenarios` | Lecturas y explicaciones ficticias | Solo lectura pública (`anon` y `authenticated`) |
+| `demo_device_state` | LED virtual por usuario | Lectura y escritura del propietario autenticado |
+| `demo_profiles` | Nombre y departamento del registro | Lectura y escritura del propietario autenticado |
+
+La tabla `auth.users` la administra Supabase Auth. Los perfiles se crean al iniciar una sesión confirmada. No existen roles de administración concedidos desde el formulario.
 
 ## Despliegue en Vercel
 
@@ -32,10 +44,9 @@ La configuración actual activa `demoMode` en desarrollo y producción. No se re
 
 El frontend se publica como sitio estático. Las rutas se sirven con `index.html` y se resuelven en el navegador; `/light` sigue protegido por el guard de Angular.
 
-**Alcance:** Supabase, sensores físicos, autenticación real, un modelo de IA y un servidor MCP no intervienen en esta versión. La explicación de la alerta es texto fijo y se identifica así en pantalla. Al integrar la API en una fase posterior, desactiva `demoMode` en los archivos de entorno, configura la URL HTTPS del backend y valida el flujo real. No incluyas secretos de Supabase o JWT en el frontend.
+**Alcance:** Supabase participa en la autenticación, los perfiles, los escenarios y el LED virtual de usuarios reales. Los sensores físicos, un modelo de IA y un servidor MCP aún no intervienen. La explicación de la alerta es texto predefinido y se identifica así en pantalla. Para conectar hardware posteriormente, desactiva `demoMode` y configura la URL HTTPS del backend.
 
 ## Próximas fases
 
-- Persistir lecturas ambientales y alertas en Supabase.
-- Sustituir las lecturas y explicaciones simuladas por sensores y una API de IA.
+- Sustituir las lecturas y explicaciones ficticias por sensores y una API de IA.
 - Exponer herramientas de consulta mediante un servidor MCP con acceso controlado.

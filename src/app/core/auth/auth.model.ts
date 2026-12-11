@@ -6,7 +6,6 @@ export interface AuthRequest {
 export interface RegisterRequest extends AuthRequest {
   firstName: string;
   lastName: string;
-  role: string;
   department: string;
 }
 

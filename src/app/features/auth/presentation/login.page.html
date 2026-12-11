@@ -41,7 +41,7 @@
         </mat-form-field>
 
         @if (isDemo) {
-          <p class="helper" aria-live="polite">Modo demostración: usa datos ficticios. Se acepta cualquier correo válido y contraseña; no guardamos la contraseña.</p>
+          <p class="helper" aria-live="polite">Ingresa con una cuenta de Supabase o usa la demo local sin correo real. La contraseña nunca se guarda en este frontend.</p>
           <button mat-stroked-button type="button" (click)="enterDemo()">Entrar con cuenta de prueba</button>
         } @else {
           <p class="helper">Usa tus credenciales del backend para autenticarte.</p>

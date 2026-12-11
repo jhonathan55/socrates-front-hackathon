@@ -51,7 +51,10 @@ export class LoginPageComponent {
 
   enterDemo(): void {
     this.form.setValue({ email: 'demo@socrates.test', password: 'Demo123!' });
-    this.submit();
+    this.authService.enterDemo().subscribe(() => {
+      this.snackBar.open('Demo local iniciada.', 'Cerrar', { duration: 3000 });
+      void this.router.navigate(['/light']);
+    });
   }
 
   showError(controlName: 'email' | 'password', errorName: string): boolean {
@@ -71,15 +74,15 @@ export class LoginPageComponent {
     this.authService.login(this.form.getRawValue()).subscribe({
       next: () => {
         this.loading.set(false);
-        this.snackBar.open(this.isDemo ? 'Sesión de prueba iniciada.' : 'Sesión iniciada correctamente.', 'Cerrar', {
+        this.snackBar.open('Sesión de Supabase iniciada.', 'Cerrar', {
           duration: 3000,
         });
         void this.router.navigate(['/light']);
       },
       error: () => {
         this.loading.set(false);
-        this.errorMessage.set('No se pudo iniciar sesion. Verifica tus credenciales.');
-        this.snackBar.open('Credenciales invalidas o servicio no disponible.', 'Cerrar', {
+        this.errorMessage.set('No se pudo iniciar sesión. Verifica tus credenciales y confirma el correo si acabas de registrarte.');
+        this.snackBar.open('No fue posible ingresar a Supabase.', 'Cerrar', {
           duration: 4500,
         });
       },

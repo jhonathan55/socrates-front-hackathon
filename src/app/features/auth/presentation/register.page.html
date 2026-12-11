@@ -2,7 +2,7 @@
   <mat-card class="auth-card">
     <mat-card-header>
       <mat-card-title id="register-title">Registro</mat-card-title>
-      <mat-card-subtitle>{{ isDemo ? 'Prueba el registro sin crear una cuenta real' : 'Crea una cuenta nueva' }}</mat-card-subtitle>
+      <mat-card-subtitle>Crea una cuenta real con Supabase Auth</mat-card-subtitle>
     </mat-card-header>
 
     <mat-card-content>
@@ -67,18 +67,6 @@
 
         <div class="grid-two">
           <mat-form-field appearance="outline">
-            <mat-label>Rol</mat-label>
-            <mat-select formControlName="role">
-              @for (item of roles; track item) {
-                <mat-option [value]="item">{{ item }}</mat-option>
-              }
-            </mat-select>
-            @if (showError('role', 'required')) {
-              <mat-error>El rol es obligatorio.</mat-error>
-            }
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
             <mat-label>Departamento</mat-label>
             <mat-select formControlName="department">
               @for (item of departments; track item) {
@@ -91,8 +79,10 @@
           </mat-form-field>
         </div>
 
-        @if (isDemo) {
-          <p class="demo-hint">Usa datos ficticios. El perfil solo vive en esta pestaña y la contraseña no se guarda.</p>
+        <p class="demo-hint">Puedes recibir un correo de confirmación. Si solo quieres probar el flujo, usa el botón de demo local en el ingreso.</p>
+
+        @if (confirmationMessage()) {
+          <p class="demo-hint" role="status">{{ confirmationMessage() }}</p>
         }
 
         @if (errorMessage()) {

@@ -1,116 +1,123 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, map, of, tap } from 'rxjs';
-import { environment } from '../../../environments/environment';
-import { AuthRequest, AuthResponse, RegisterRequest } from './auth.model';
+import { Observable, from, map, of, tap } from 'rxjs';
+import { User } from '@supabase/supabase-js';
+import { SupabaseClientService } from '../supabase/supabase-client.service';
+import { AuthRequest, RegisterRequest } from './auth.model';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly http = inject(HttpClient);
+  private readonly supabase = inject(SupabaseClientService).client;
   private readonly demoSessionKey = 'socrates-demo-session-v1';
-
   private readonly accessTokenSignal = signal<string | null>(null);
-  private readonly demoUserSignal = signal<{ email: string; name: string } | null>(null);
+  private readonly realUserSignal = signal<User | null>(null);
+  private readonly localDemoUser = signal<{ email: string; name: string } | null>(null);
+
   readonly accessToken = this.accessTokenSignal.asReadonly();
-  readonly demoUser = this.demoUserSignal.asReadonly();
-  readonly isAuthenticated = computed(() =>
-    Boolean(this.accessTokenSignal() || this.demoUserSignal()),
-  );
+  readonly isRealUser = computed(() => Boolean(this.realUserSignal() && !this.localDemoUser()));
+  readonly realUserId = computed(() => this.localDemoUser() ? null : this.realUserSignal()?.id ?? null);
+  readonly demoUser = computed(() => {
+    const user = this.realUserSignal();
+    if (this.localDemoUser()) return this.localDemoUser();
+    if (user) return { email: user.email ?? '', name: String(user.user_metadata?.['firstName'] || 'Visitante') };
+    return null;
+  });
+  readonly isAuthenticated = computed(() => Boolean(this.realUserSignal() || this.localDemoUser()));
 
   constructor() {
-    if (environment.demoMode) this.restoreDemoSession();
-    else this.restoreAccessToken();
+    this.restoreDemoSession();
+    this.supabase.auth.onAuthStateChange((_event, session) => {
+      this.accessTokenSignal.set(session?.access_token ?? null);
+      this.realUserSignal.set(session?.user ?? null);
+    });
+  }
+
+  async hasSession(): Promise<boolean> {
+    if (this.localDemoUser()) return true;
+    const { data } = await this.supabase.auth.getSession();
+    this.realUserSignal.set(data.session?.user ?? null);
+    this.accessTokenSignal.set(data.session?.access_token ?? null);
+    return Boolean(data.session?.user);
   }
 
   login(request: AuthRequest): Observable<void> {
-    if (environment.demoMode) {
-      return of(void 0).pipe(tap(() => this.startDemoSession(request.email)));
-    }
-    return this.http
-      .post<AuthResponse>(`${environment.apiBaseUrl}/auth/login`, request)
-      .pipe(tap((response) => this.persistTokens(response)), map(() => void 0));
+    return from(this.supabase.auth.signInWithPassword(request)).pipe(
+      map(({ data, error }) => {
+        if (error) throw error;
+        this.clearLocalDemo();
+        this.realUserSignal.set(data.user);
+        this.accessTokenSignal.set(data.session.access_token);
+        void this.saveProfile(data.user);
+      }),
+    );
   }
 
-  register(request: RegisterRequest): Observable<void> {
-    if (environment.demoMode) {
-      return of(void 0).pipe(
-        tap(() => this.startDemoSession(request.email, request.firstName)),
-      );
-    }
-    return this.http
-      .post<AuthResponse>(`${environment.apiBaseUrl}/auth/register`, request)
-      .pipe(tap((response) => this.persistTokens(response)), map(() => void 0));
+  /** Returns true if a session was created; otherwise the user must confirm email. */
+  register(request: RegisterRequest): Observable<boolean> {
+    return from(this.supabase.auth.signUp({
+      email: request.email,
+      password: request.password,
+      options: { data: { firstName: request.firstName, lastName: request.lastName, department: request.department } },
+    })).pipe(map(({ data, error }) => {
+      if (error) throw error;
+      if (!data.session || !data.user) return false;
+      this.realUserSignal.set(data.user);
+      this.accessTokenSignal.set(data.session.access_token);
+      void this.saveProfile(data.user);
+      return true;
+    }));
   }
 
-  logout(): void {
+  enterDemo(): Observable<void> {
+    return of(void 0).pipe(tap(() => {
+      const user = { email: 'demo@socrates.test', name: 'Visitante' };
+      this.localDemoUser.set(user);
+      try {
+        window.sessionStorage.setItem(this.demoSessionKey,
+          JSON.stringify({ ...user, expiresAt: Date.now() + 8 * 60 * 60 * 1000 }));
+      } catch { /* In-memory demo still works without storage. */ }
+    }));
+  }
+
+  async logout(): Promise<void> {
+    this.clearLocalDemo();
+    if (this.realUserSignal()) await this.supabase.auth.signOut({ scope: 'local' });
+    this.realUserSignal.set(null);
     this.accessTokenSignal.set(null);
-    this.demoUserSignal.set(null);
-    if (typeof window !== 'undefined') {
-      window.localStorage.removeItem('accessToken');
-      window.localStorage.removeItem('refreshToken');
-      window.localStorage.removeItem('expiresIn');
-      window.sessionStorage.removeItem(this.demoSessionKey);
-    }
+    window.localStorage.removeItem('accessToken');
+    window.localStorage.removeItem('refreshToken');
+    window.localStorage.removeItem('expiresIn');
   }
 
   getAccessToken(): string | null {
-    if (environment.demoMode) return null;
-    return this.accessTokenSignal();
+    return this.localDemoUser() ? null : this.accessTokenSignal();
   }
 
-  private startDemoSession(email: string, name = 'Visitante'): void {
-    const user = { email: email.trim(), name: name.trim() || 'Visitante' };
-    this.demoUserSignal.set(user);
-    try {
-      if (typeof window !== 'undefined') {
-        window.sessionStorage.setItem(
-          this.demoSessionKey,
-          JSON.stringify({ ...user, expiresAt: Date.now() + 8 * 60 * 60 * 1000 }),
-        );
-      }
-    } catch {
-      // A browser without session storage can still run the current demo session.
-    }
+  private async saveProfile(user: User): Promise<void> {
+    await this.supabase.from('demo_profiles').upsert({
+      user_id: user.id,
+      first_name: String(user.user_metadata?.['firstName'] ?? ''),
+      last_name: String(user.user_metadata?.['lastName'] ?? ''),
+      department: String(user.user_metadata?.['department'] ?? 'tecnologia'),
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'user_id' });
+  }
+
+  private clearLocalDemo(): void {
+    this.localDemoUser.set(null);
+    try { window.sessionStorage.removeItem(this.demoSessionKey); } catch { /* No storage. */ }
   }
 
   private restoreDemoSession(): void {
     try {
-      if (typeof window === 'undefined') return;
-      const value = window.sessionStorage.getItem(this.demoSessionKey);
-      if (!value) return;
-      const session: unknown = JSON.parse(value);
-      if (typeof session !== 'object' || session === null) return;
-      const user = session as { email?: unknown; name?: unknown; expiresAt?: unknown };
-      if (
-        typeof user.email === 'string' &&
-        typeof user.name === 'string' &&
-        typeof user.expiresAt === 'number' &&
-        user.expiresAt > Date.now()
-      ) this.demoUserSignal.set({ email: user.email, name: user.name });
-    } catch {
-      // Invalid browser data should not block access to the login page.
-    }
-  }
-
-  private persistTokens(response: AuthResponse): void {
-    this.accessTokenSignal.set(response.accessToken);
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem('accessToken', response.accessToken);
-      window.localStorage.setItem('refreshToken', response.refreshToken);
-      window.localStorage.setItem('expiresIn', String(response.expiresIn));
-    }
-  }
-
-  private restoreAccessToken(): void {
-    if (typeof window === 'undefined') {
-      return;
-    }
-
-    const token = window.localStorage.getItem('accessToken');
-    if (token) {
-      this.accessTokenSignal.set(token);
-    }
+      const raw = window.sessionStorage.getItem(this.demoSessionKey);
+      if (!raw) return;
+      const value: unknown = JSON.parse(raw);
+      if (typeof value !== 'object' || value === null) return;
+      const user = value as { email?: unknown; name?: unknown; expiresAt?: unknown };
+      if (typeof user.email === 'string' && typeof user.name === 'string' &&
+          typeof user.expiresAt === 'number' && user.expiresAt > Date.now()) {
+        this.localDemoUser.set({ email: user.email, name: user.name });
+      }
+    } catch { /* Invalid browser data must not block the app. */ }
   }
 }

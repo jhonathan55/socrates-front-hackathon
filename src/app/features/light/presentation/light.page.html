@@ -4,14 +4,18 @@
       <span class="eyebrow">SÓCRATES · DEMOSTRACIÓN</span>
       <h1 id="dashboard-title">Sala de control</h1>
       <p>Hola, {{ demoUser()?.name ?? 'visitante' }}. Explora las lecturas y controla el LED virtual.</p>
-      <p class="disclaimer">Datos simulados en este navegador. No hay sensores, API ni modelo de IA conectados.</p>
+      <p class="disclaimer">Datos ficticios para la demo. Sin sensores físicos, IA ni control de hardware conectados.</p>
     </header>
 
     @if (isDemo) {
       <mat-card class="sensor-card">
         <mat-card-header>
           <mat-card-title>Ambiente · dispositivo {{ deviceId }}</mat-card-title>
-          <mat-card-subtitle>Lecturas ficticias guardadas en este navegador</mat-card-subtitle>
+          <mat-card-subtitle>
+            @if (scenarioSource() === 'supabase') { Escenarios ficticios cargados desde Supabase }
+            @else if (scenarioSource() === 'local') { Escenarios locales de respaldo · Supabase no disponible }
+            @else { Cargando escenario de demostración… }
+          </mat-card-subtitle>
         </mat-card-header>
         <mat-card-content>
           <div class="metrics" aria-live="polite">
@@ -53,7 +57,7 @@
     <mat-card class="light-card">
       <mat-card-header>
         <mat-card-title>Control del LED {{ isDemo ? 'virtual' : '' }}</mat-card-title>
-        <mat-card-subtitle>Dispositivo: {{ deviceId }}</mat-card-subtitle>
+        <mat-card-subtitle>Dispositivo: {{ deviceId }} · {{ deviceSource() === 'supabase' ? 'Estado guardado en Supabase' : 'Estado local en este navegador' }}</mat-card-subtitle>
       </mat-card-header>
 
       <mat-card-content>

@@ -77,8 +77,8 @@ export class AppToolbarComponent {
     void this.router.navigate(['/login']);
   }
 
-  logout(): void {
-    this.authService.logout();
+  async logout(): Promise<void> {
+    await this.authService.logout();
     void this.router.navigate(['/login']);
   }
 

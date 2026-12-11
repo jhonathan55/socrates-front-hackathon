@@ -1,5 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { LightResult, LightState } from '../../features/light/domain/light.model';
+import { DemoScenarioData } from './demo-scenario.service';
 
 export interface DemoReading {
   temperature: number;
@@ -11,6 +12,7 @@ interface DemoDeviceState {
   light: LightState;
   lightUpdatedAt: string;
   reading: DemoReading;
+  explanation?: string;
 }
 
 const STORAGE_KEY = 'socrates-demo-device-v1';
@@ -34,10 +36,18 @@ export class DemoDeviceStore {
     return temperature > 30 || humidity < 30;
   });
   readonly explanation = computed(() =>
-    this.hasAlert()
+    this.device().explanation ?? (this.hasAlert()
       ? 'La lectura simulada supera 30 °C o tiene menos de 30 % de humedad. Revisa la ventilación y verifica el sensor antes de actuar.'
-      : 'Las lecturas simuladas están dentro del rango de la demostración. Puedes generar una anomalía para probar la alerta.',
+      : 'Las lecturas simuladas están dentro del rango de la demostración. Puedes generar una anomalía para probar la alerta.'),
   );
+
+  useScenario(data: DemoScenarioData): void {
+    this.save({
+      ...this.device(),
+      explanation: data.explanation,
+      reading: { temperature: data.temperature, humidity: data.humidity, sampledAt: new Date().toISOString() },
+    });
+  }
 
   getLight(deviceId: string): LightResult {
     const { light, lightUpdatedAt } = this.device();
@@ -53,6 +63,7 @@ export class DemoDeviceStore {
   simulateAnomaly(): void {
     this.save({
       ...this.device(),
+      explanation: undefined,
       reading: { temperature: 38.6, humidity: 23, sampledAt: new Date().toISOString() },
     });
   }
@@ -60,6 +71,7 @@ export class DemoDeviceStore {
   resetReadings(): void {
     this.save({
       ...this.device(),
+      explanation: undefined,
       reading: { temperature: 24, humidity: 55, sampledAt: new Date().toISOString() },
     });
   }

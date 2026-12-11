@@ -9,8 +9,10 @@ import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { LightService } from '../infrastructure/adapter/light.service';
 import { LightState } from '../domain/light.model';
 import { DemoDeviceStore } from '../../../core/demo/demo-device.store';
+import { DemoScenario, DemoScenarioService } from '../../../core/demo/demo-scenario.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { environment } from '../../../../environments/environment';
+import { SupabaseClientService } from '../../../core/supabase/supabase-client.service';
 
 @Component({
   selector: 'app-light-page',
@@ -30,7 +32,9 @@ export class LightPageComponent implements OnInit {
   private readonly lightService = inject(LightService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly demoDevice = inject(DemoDeviceStore);
+  private readonly scenarioService = inject(DemoScenarioService);
   private readonly authService = inject(AuthService);
+  private readonly supabase = inject(SupabaseClientService).client;
 
   readonly deviceId = '001';
   readonly isDemo = environment.demoMode;
@@ -38,23 +42,45 @@ export class LightPageComponent implements OnInit {
   readonly reading = this.demoDevice.reading;
   readonly hasAlert = this.demoDevice.hasAlert;
   readonly explanation = this.demoDevice.explanation;
+  readonly scenarioSource = signal<'loading' | 'supabase' | 'local'>('loading');
+  readonly deviceSource = signal<'local' | 'supabase'>('local');
   readonly state = signal<LightState | null>(null);
   readonly lastUpdate = signal<string | null>(null);
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
+  private scenarioRequestId = 0;
+  private deviceVersion = 0;
 
   ngOnInit(): void {
     this.refresh();
+    if (this.isDemo) this.loadScenario('normal');
   }
 
   simulateAnomaly(): void {
-    this.demoDevice.simulateAnomaly();
+    this.loadScenario('alert');
     this.snackBar.open('Anomalía simulada: revisa la alerta.', 'Cerrar', { duration: 3000 });
   }
 
   resetReadings(): void {
-    this.demoDevice.resetReadings();
+    this.loadScenario('normal');
     this.snackBar.open('Lecturas de prueba restablecidas.', 'Cerrar', { duration: 2500 });
+  }
+
+  private loadScenario(scenario: DemoScenario): void {
+    const requestId = ++this.scenarioRequestId;
+    this.scenarioService.getScenario(scenario).subscribe({
+      next: (data) => {
+        if (requestId !== this.scenarioRequestId) return;
+        this.demoDevice.useScenario(data);
+        this.scenarioSource.set('supabase');
+      },
+      error: () => {
+        if (requestId !== this.scenarioRequestId) return;
+        if (scenario === 'alert') this.demoDevice.simulateAnomaly();
+        else this.demoDevice.resetReadings();
+        this.scenarioSource.set('local');
+      },
+    });
   }
 
   refresh(): void {
@@ -66,6 +92,7 @@ export class LightPageComponent implements OnInit {
         this.state.set(response.state);
         this.lastUpdate.set(response.checkedAt ?? response.updatedAt ?? null);
         this.loading.set(false);
+        if (this.authService.isRealUser()) void this.restoreCloudLight();
         this.snackBar.open('Estado actualizado.', 'Cerrar', { duration: 2200 });
       },
       error: () => {
@@ -76,6 +103,7 @@ export class LightPageComponent implements OnInit {
   }
 
   setLightState(state: LightState): void {
+    this.deviceVersion++;
     this.errorMessage.set(null);
     this.loading.set(true);
 
@@ -84,6 +112,7 @@ export class LightPageComponent implements OnInit {
         this.state.set(response.state);
         this.lastUpdate.set(response.updatedAt ?? response.checkedAt ?? null);
         this.loading.set(false);
+        if (this.authService.isRealUser()) void this.syncCloudLight(response.state);
         this.snackBar.open(`Luz ${response.state === 'ON' ? 'encendida' : 'apagada'}.`, 'Cerrar', {
           duration: 2500,
         });
@@ -93,5 +122,34 @@ export class LightPageComponent implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  private async restoreCloudLight(): Promise<void> {
+    const userId = this.authService.realUserId();
+    if (!userId) return;
+    const version = this.deviceVersion;
+    const { data, error } = await this.supabase.from('demo_device_state')
+      .select('light,updated_at').eq('user_id', userId).maybeSingle();
+    if (error || this.authService.realUserId() !== userId || version !== this.deviceVersion) return;
+    if (!data) {
+      this.demoDevice.setLight(this.deviceId, 'OFF');
+      this.state.set('OFF');
+      void this.syncCloudLight('OFF');
+      return;
+    }
+    if (data.light !== 'ON' && data.light !== 'OFF') return;
+    this.demoDevice.setLight(this.deviceId, data.light);
+    this.state.set(data.light);
+    this.lastUpdate.set(data.updated_at);
+    this.deviceSource.set('supabase');
+  }
+
+  private async syncCloudLight(state: LightState): Promise<void> {
+    const userId = this.authService.realUserId();
+    if (!userId) return;
+    const { error } = await this.supabase.from('demo_device_state').upsert({
+      user_id: userId, light: state, updated_at: new Date().toISOString(),
+    }, { onConflict: 'user_id' });
+    if (this.authService.realUserId() === userId) this.deviceSource.set(error ? 'local' : 'supabase');
   }
 }

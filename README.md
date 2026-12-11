@@ -8,7 +8,8 @@ Frontend Angular de Sócrates con Supabase Auth, tablas con escenarios ficticios
 2. En la sala de control verás 24 °C, 55 % de humedad y el LED apagado. La pantalla indica si los escenarios se cargaron desde Supabase.
 3. Pulsa **Simular anomalía**: las lecturas pasan a 38,6 °C y 23 %, se muestra una alerta y una explicación predefinida.
 4. Enciende o apaga el LED virtual y recarga la página. Con una cuenta de Supabase, el LED se guarda en `demo_device_state` por usuario; con la demo local se guarda solo en el navegador.
-5. Restablece las lecturas y cierra sesión.
+5. En el chat, pregunta por los sensores o la alerta, consulta las herramientas o escribe **Enciende el LED**. Las respuestas usan las lecturas actuales y muestran el nombre de una herramienta simulada.
+6. Restablece las lecturas y cierra sesión.
 
 La sesión de demo local se guarda en la pestaña durante un máximo de ocho horas. Supabase Auth administra por separado las sesiones reales; el formulario no guarda la contraseña. No uses una contraseña personal en la demo local.
 
@@ -44,7 +45,7 @@ La tabla `auth.users` la administra Supabase Auth. Los perfiles se crean al inic
 
 El frontend se publica como sitio estático. Las rutas se sirven con `index.html` y se resuelven en el navegador; `/light` sigue protegido por el guard de Angular.
 
-**Alcance:** Supabase participa en la autenticación, los perfiles, los escenarios y el LED virtual de usuarios reales. Los sensores físicos, un modelo de IA y un servidor MCP aún no intervienen. La explicación de la alerta es texto predefinido y se identifica así en pantalla. Para conectar hardware posteriormente, desactiva `demoMode` y configura la URL HTTPS del backend.
+**Alcance:** Supabase participa en la autenticación, los perfiles, los escenarios y el LED virtual de usuarios reales. Los sensores físicos, un modelo de IA y un servidor MCP aún no intervienen. El chat responde con reglas predefinidas, sin enviar mensajes a una IA o a un servidor MCP; cada herramienta aparece identificada como simulada. Para conectar hardware posteriormente, desactiva `demoMode` y configura la URL HTTPS del backend.
 
 ## Próximas fases
 

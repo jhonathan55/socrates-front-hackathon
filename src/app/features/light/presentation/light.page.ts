@@ -13,6 +13,8 @@ import { DemoScenario, DemoScenarioService } from '../../../core/demo/demo-scena
 import { AuthService } from '../../../core/auth/auth.service';
 import { environment } from '../../../../environments/environment';
 import { SupabaseClientService } from '../../../core/supabase/supabase-client.service';
+import { DemoChatService } from '../../../core/demo/demo-chat.service';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-light-page',
@@ -24,6 +26,7 @@ import { SupabaseClientService } from '../../../core/supabase/supabase-client.se
     MatProgressSpinnerModule,
     DatePipe,
     MatSnackBarModule,
+    ReactiveFormsModule,
   ],
   templateUrl: './light.page.html',
   styleUrl: './light.page.scss',
@@ -35,6 +38,7 @@ export class LightPageComponent implements OnInit {
   private readonly scenarioService = inject(DemoScenarioService);
   private readonly authService = inject(AuthService);
   private readonly supabase = inject(SupabaseClientService).client;
+  private readonly demoChat = inject(DemoChatService);
 
   readonly deviceId = '001';
   readonly isDemo = environment.demoMode;
@@ -48,6 +52,10 @@ export class LightPageComponent implements OnInit {
   readonly lastUpdate = signal<string | null>(null);
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
+  readonly chatControl = new FormControl('', { nonNullable: true });
+  readonly messages = signal<{ role: 'assistant' | 'user'; text: string; tool?: string }[]>([
+    { role: 'assistant', text: 'Hola. Pregúntame por los sensores, la alerta o el LED. Este chat simula herramientas MCP y no llama a un modelo de IA.' },
+  ]);
   private scenarioRequestId = 0;
   private deviceVersion = 0;
 
@@ -64,6 +72,20 @@ export class LightPageComponent implements OnInit {
   resetReadings(): void {
     this.loadScenario('normal');
     this.snackBar.open('Lecturas de prueba restablecidas.', 'Cerrar', { duration: 2500 });
+  }
+
+  askDemo(question: string): void {
+    const text = question.trim().slice(0, 250);
+    if (!text) return;
+    this.chatControl.setValue('');
+    const reply = this.demoChat.reply(text, this.reading(), this.state() ?? 'OFF', this.hasAlert());
+    this.messages.update((items) => [...items.slice(-38),
+      { role: 'user', text }, { role: 'assistant', text: reply.text, tool: reply.tool }]);
+    if (reply.lightAction) this.setLightState(reply.lightAction);
+  }
+
+  sendChat(): void {
+    this.askDemo(this.chatControl.value);
   }
 
   private loadScenario(scenario: DemoScenario): void {

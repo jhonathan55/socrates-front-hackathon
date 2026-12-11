@@ -94,5 +94,38 @@
         </div>
       }
     </mat-card>
+
+    @if (isDemo) {
+      <mat-card class="chat-card">
+        <mat-card-header>
+          <mat-card-title>Chat de herramientas · demo MCP</mat-card-title>
+          <mat-card-subtitle>Respuestas predefinidas que usan el estado de esta pantalla; sin servidor MCP ni IA conectados</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="chat-history" role="log" aria-label="Conversación de demostración" aria-live="polite">
+            @for (message of messages(); track $index) {
+              <div class="chat-message" [class.from-user]="message.role === 'user'">
+                <strong>{{ message.role === 'user' ? 'Tú' : 'Sócrates · simulación' }}</strong>
+                <p>{{ message.text }}</p>
+                @if (message.tool) { <small>Herramienta simulada: {{ message.tool }}</small> }
+              </div>
+            }
+          </div>
+          <div class="chat-prompts" aria-label="Preguntas sugeridas">
+            <button mat-stroked-button type="button" (click)="askDemo('¿Cuál es la temperatura y humedad?')">Sensores</button>
+            <button mat-stroked-button type="button" (click)="askDemo('Explica la alerta')">Explicar alerta</button>
+            <button mat-stroked-button type="button" (click)="askDemo('Enciende el LED')">Encender LED</button>
+            <button mat-stroked-button type="button" (click)="askDemo('¿Qué herramientas tienes?')">Herramientas</button>
+          </div>
+          <form class="chat-form" (ngSubmit)="sendChat()">
+            <label for="demo-chat-question">Pregunta a Sócrates</label>
+            <div class="chat-input-row">
+              <input id="demo-chat-question" [formControl]="chatControl" maxlength="250" placeholder="¿Cuál es la temperatura?" autocomplete="off" />
+              <button mat-flat-button type="submit" [disabled]="!chatControl.value.trim()" aria-label="Enviar pregunta">Enviar</button>
+            </div>
+          </form>
+        </mat-card-content>
+      </mat-card>
+    }
   </div>
 </section>

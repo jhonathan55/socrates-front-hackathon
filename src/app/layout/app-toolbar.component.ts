@@ -7,6 +7,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { AuthService } from '../core/auth/auth.service';
 import { ThemeService } from '../core/theme/theme.service';
 import { filter } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 @Component({
   selector: 'app-toolbar',
@@ -22,6 +23,7 @@ import { filter } from 'rxjs';
   styleUrl: './app-toolbar.component.scss',
 })
 export class AppToolbarComponent {
+  readonly isDemo = environment.demoMode;
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly themeService = inject(ThemeService);
@@ -75,8 +77,8 @@ export class AppToolbarComponent {
     void this.router.navigate(['/login']);
   }
 
-  logout(): void {
-    this.authService.logout();
+  async logout(): Promise<void> {
+    await this.authService.logout();
     void this.router.navigate(['/login']);
   }
 

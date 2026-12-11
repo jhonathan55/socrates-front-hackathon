@@ -1,44 +1,98 @@
-<section class="light-wrap" aria-labelledby="light-title">
-  <mat-card class="light-card">
-    <mat-card-header>
-      <mat-card-title id="light-title">Control de Luz</mat-card-title>
-      <mat-card-subtitle>Dispositivo: {{ deviceId }}</mat-card-subtitle>
-    </mat-card-header>
+<section class="light-wrap" aria-labelledby="dashboard-title">
+  <div class="dashboard">
+    <header class="intro">
+      <span class="eyebrow">SÓCRATES · DEMOSTRACIÓN</span>
+      <h1 id="dashboard-title">Sala de control</h1>
+      <p>Hola, {{ demoUser()?.name ?? 'visitante' }}. Explora las lecturas y controla el LED virtual.</p>
+      <p class="disclaimer">Datos ficticios para la demo. Sin sensores físicos, IA ni control de hardware conectados.</p>
+    </header>
 
-    <mat-card-content>
-      <div class="status-row" aria-live="polite">
-        <span class="label">Estado actual</span>
-        <span class="state" [class.off]="state() === 'OFF'">{{ state() ?? 'Sin datos' }}</span>
-      </div>
+    @if (isDemo) {
+      <mat-card class="sensor-card">
+        <mat-card-header>
+          <mat-card-title>Ambiente · dispositivo {{ deviceId }}</mat-card-title>
+          <mat-card-subtitle>
+            @if (scenarioSource() === 'supabase') { Escenarios ficticios cargados desde Supabase }
+            @else if (scenarioSource() === 'local') { Escenarios locales de respaldo · Supabase no disponible }
+            @else { Cargando escenario de demostración… }
+          </mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="metrics" aria-live="polite">
+            <div class="metric">
+              <span class="metric-label">Temperatura</span>
+              <strong>{{ reading().temperature }} <small>°C</small></strong>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Humedad</span>
+              <strong>{{ reading().humidity }} <small>%</small></strong>
+            </div>
+          </div>
+          <p class="timestamp">Lectura generada: {{ reading().sampledAt | date: 'short' }}</p>
+        </mat-card-content>
+        <mat-card-actions class="actions">
+          <button mat-flat-button color="primary" (click)="simulateAnomaly()">
+            <mat-icon>warning</mat-icon>
+            Simular anomalía
+          </button>
+          <button mat-stroked-button (click)="resetReadings()">
+            <mat-icon>restart_alt</mat-icon>
+            Restablecer lecturas
+          </button>
+        </mat-card-actions>
+      </mat-card>
 
-      @if (lastUpdate()) {
-        <p class="timestamp">Ultima actualizacion: {{ lastUpdate() | date: 'medium' }}</p>
-      }
-
-      @if (errorMessage()) {
-        <p class="error" role="alert">{{ errorMessage() }}</p>
-      }
-    </mat-card-content>
-
-    <mat-card-actions class="actions">
-      <button mat-stroked-button (click)="refresh()" [disabled]="loading()" aria-label="Actualizar estado de luz">
-        <mat-icon>refresh</mat-icon>
-        Actualizar
-      </button>
-      <button mat-flat-button color="primary" (click)="setLightState('ON')" [disabled]="loading() || state() === 'ON'">
-        <mat-icon>light_mode</mat-icon>
-        Encender
-      </button>
-      <button mat-flat-button color="warn" (click)="setLightState('OFF')" [disabled]="loading() || state() === 'OFF'">
-        <mat-icon>power_settings_new</mat-icon>
-        Apagar
-      </button>
-    </mat-card-actions>
-
-    @if (loading()) {
-      <div class="loading-overlay" aria-label="Cargando estado de luz">
-        <mat-spinner diameter="34"></mat-spinner>
-      </div>
+      <mat-card class="insight-card" [class.alert]="hasAlert()">
+        <mat-card-content>
+          <div class="insight-heading" role="status" aria-live="polite">
+            <mat-icon>{{ hasAlert() ? 'warning_amber' : 'check_circle' }}</mat-icon>
+            <strong>{{ hasAlert() ? 'Alerta ambiental simulada' : 'Ambiente estable' }}</strong>
+          </div>
+          <p>{{ explanation() }}</p>
+          <small>Explicación predefinida para la demo; no fue generada por IA.</small>
+        </mat-card-content>
+      </mat-card>
     }
-  </mat-card>
+
+    <mat-card class="light-card">
+      <mat-card-header>
+        <mat-card-title>Control del LED {{ isDemo ? 'virtual' : '' }}</mat-card-title>
+        <mat-card-subtitle>Dispositivo: {{ deviceId }} · {{ deviceSource() === 'supabase' ? 'Estado guardado en Supabase' : 'Estado local en este navegador' }}</mat-card-subtitle>
+      </mat-card-header>
+
+      <mat-card-content>
+        <div class="status-row" aria-live="polite">
+          <span class="label">Estado actual</span>
+          <span class="state" [class.off]="state() === 'OFF'">{{ state() ?? 'Sin datos' }}</span>
+        </div>
+        @if (lastUpdate()) {
+          <p class="timestamp">Última actualización: {{ lastUpdate() | date: 'medium' }}</p>
+        }
+        @if (errorMessage()) {
+          <p class="error" role="alert">{{ errorMessage() }}</p>
+        }
+      </mat-card-content>
+
+      <mat-card-actions class="actions">
+        <button mat-stroked-button (click)="refresh()" [disabled]="loading()" aria-label="Actualizar estado de luz">
+          <mat-icon>refresh</mat-icon>
+          Actualizar
+        </button>
+        <button mat-flat-button color="primary" (click)="setLightState('ON')" [disabled]="loading() || state() === 'ON'">
+          <mat-icon>light_mode</mat-icon>
+          Encender
+        </button>
+        <button mat-flat-button color="warn" (click)="setLightState('OFF')" [disabled]="loading() || state() === 'OFF'">
+          <mat-icon>power_settings_new</mat-icon>
+          Apagar
+        </button>
+      </mat-card-actions>
+
+      @if (loading()) {
+        <div class="loading-overlay" aria-label="Cargando estado de luz">
+          <mat-spinner diameter="34"></mat-spinner>
+        </div>
+      }
+    </mat-card>
+  </div>
 </section>

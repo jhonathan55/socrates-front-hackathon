@@ -5,11 +5,13 @@
 
   <a class="brand" routerLink="/light" aria-label="Ir a inicio">Socrates Front</a>
 
+  @if (isDemo) { <span class="demo-badge">Demo</span> }
+
   <span class="spacer"></span>
 
   @if (isAuthenticated()) {
-    <button mat-button routerLink="/light" aria-label="Ir al control de luz">
-      Light
+    <button mat-button routerLink="/light" aria-label="Ir a la sala de control">
+      Panel
     </button>
   }
 
@@ -26,7 +28,7 @@
   @if (isAuthenticated()) {
     <button mat-menu-item routerLink="/light">
       <mat-icon>lightbulb</mat-icon>
-      <span>Light</span>
+      <span>Panel</span>
     </button>
   }
 

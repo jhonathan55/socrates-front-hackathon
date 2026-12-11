@@ -10,6 +10,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { AuthService } from '../../../core/auth/auth.service';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-login-page',
@@ -37,6 +38,7 @@ export class LoginPageComponent {
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly hidePassword = signal(true);
+  readonly isDemo = environment.demoMode;
 
   readonly form = this.formBuilder.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -45,6 +47,14 @@ export class LoginPageComponent {
 
   togglePassword(): void {
     this.hidePassword.update((hidden) => !hidden);
+  }
+
+  enterDemo(): void {
+    this.form.setValue({ email: 'demo@socrates.test', password: 'Demo123!' });
+    this.authService.enterDemo().subscribe(() => {
+      this.snackBar.open('Demo local iniciada.', 'Cerrar', { duration: 3000 });
+      void this.router.navigate(['/light']);
+    });
   }
 
   showError(controlName: 'email' | 'password', errorName: string): boolean {
@@ -64,15 +74,15 @@ export class LoginPageComponent {
     this.authService.login(this.form.getRawValue()).subscribe({
       next: () => {
         this.loading.set(false);
-        this.snackBar.open('Sesion iniciada correctamente.', 'Cerrar', {
+        this.snackBar.open('Sesión de Supabase iniciada.', 'Cerrar', {
           duration: 3000,
         });
         void this.router.navigate(['/light']);
       },
       error: () => {
         this.loading.set(false);
-        this.errorMessage.set('No se pudo iniciar sesion. Verifica tus credenciales.');
-        this.snackBar.open('Credenciales invalidas o servicio no disponible.', 'Cerrar', {
+        this.errorMessage.set('No se pudo iniciar sesión. Verifica tus credenciales y confirma el correo si acabas de registrarte.');
+        this.snackBar.open('No fue posible ingresar a Supabase.', 'Cerrar', {
           duration: 4500,
         });
       },

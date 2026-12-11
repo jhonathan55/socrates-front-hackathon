@@ -17,16 +17,14 @@ describe('LightService', () => {
 
   afterEach(() => http.verify());
 
-  it('sends a device state change to the configured API', () => {
+  it('keeps a simulated light state without making an API request', () => {
     const result = { deviceId: '001', state: 'ON' as const };
     let received = null;
 
     service.setState('001', 'ON').subscribe((response) => (received = response));
 
-    const request = http.expectOne('http://localhost:3000/api/devices/001/light');
-    expect(request.request.method).toBe('PUT');
-    expect(request.request.body).toEqual({ state: 'ON' });
-    request.flush(result);
-    expect(received).toEqual(result);
+    expect(received).toMatchObject(result);
+    service.getState('001').subscribe((response) => expect(response.state).toBe('ON'));
+    expect(http.match(() => true)).toHaveLength(0);
   });
 });

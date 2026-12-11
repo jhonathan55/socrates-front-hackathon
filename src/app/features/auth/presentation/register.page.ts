@@ -11,6 +11,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { AuthService } from '../../../core/auth/auth.service';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-register-page',
@@ -38,9 +39,10 @@ export class RegisterPageComponent {
 
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
+  readonly confirmationMessage = signal<string | null>(null);
   readonly hidePassword = signal(true);
+  readonly isDemo = environment.demoMode;
 
-  readonly roles = ['admin', 'viewer'];
   readonly departments = ['tecnologia', 'operaciones', 'seguridad'];
 
   readonly form = this.formBuilder.nonNullable.group({
@@ -55,7 +57,6 @@ export class RegisterPageComponent {
     ],
     firstName: ['', [Validators.required]],
     lastName: ['', [Validators.required]],
-    role: ['admin', [Validators.required]],
     department: ['tecnologia', [Validators.required]],
   });
 
@@ -64,7 +65,7 @@ export class RegisterPageComponent {
   }
 
   showError(
-    controlName: 'email' | 'password' | 'firstName' | 'lastName' | 'role' | 'department',
+    controlName: 'email' | 'password' | 'firstName' | 'lastName' | 'department',
     errorName: string
   ): boolean {
     const control = this.form.controls[controlName];
@@ -78,15 +79,18 @@ export class RegisterPageComponent {
     }
 
     this.errorMessage.set(null);
+    this.confirmationMessage.set(null);
     this.loading.set(true);
 
     this.authService.register(this.form.getRawValue()).subscribe({
-      next: () => {
+      next: (hasSession) => {
         this.loading.set(false);
-        this.snackBar.open('Cuenta creada correctamente.', 'Cerrar', {
-          duration: 3000,
-        });
-        void this.router.navigate(['/light']);
+        if (hasSession) {
+          this.snackBar.open('Cuenta creada en Supabase.', 'Cerrar', { duration: 3000 });
+          void this.router.navigate(['/light']);
+        } else {
+          this.confirmationMessage.set('Revisa tu correo para confirmar la cuenta. Después, vuelve a iniciar sesión.');
+        }
       },
       error: () => {
         this.loading.set(false);

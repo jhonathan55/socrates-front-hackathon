@@ -11,6 +11,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { AuthService } from '../../../core/auth/auth.service';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-register-page',
@@ -39,6 +40,7 @@ export class RegisterPageComponent {
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly hidePassword = signal(true);
+  readonly isDemo = environment.demoMode;
 
   readonly roles = ['admin', 'viewer'];
   readonly departments = ['tecnologia', 'operaciones', 'seguridad'];

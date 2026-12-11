@@ -1,12 +1,38 @@
 .light-wrap {
   min-height: calc(100dvh - 64px);
-  padding: 32px 20px;
+  padding: 32px 20px 60px;
   background: radial-gradient(circle at 20% 20%, #fff5d8, transparent 35%),
     radial-gradient(circle at 80% 15%, #dff0ff, transparent 35%),
     linear-gradient(180deg, #fdfdfd 0%, #f7fbff 100%);
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
+}
+
+.dashboard {
+  width: min(920px, 100%);
+  margin: 0 auto;
+  display: grid;
+  gap: 18px;
+}
+
+.intro h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.1;
+  margin: 8px 0 12px;
+}
+
+.intro p {
+  margin: 8px 0;
+  color: var(--app-text-secondary);
+}
+
+.eyebrow {
+  color: var(--mat-sys-primary);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.disclaimer {
+  font-size: 0.88rem;
 }
 
 :host-context(body.dark-theme) .light-wrap {
@@ -15,18 +41,71 @@
     linear-gradient(180deg, #11171e 0%, #151d26 100%);
 }
 
-.light-card {
-  width: min(620px, 100%);
+.light-card, .sensor-card, .insight-card {
+  width: 100%;
   position: relative;
   background-color: var(--app-card-bg);
   border: 1px solid var(--app-card-border);
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.metric {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  background: color-mix(in srgb, var(--mat-sys-primary) 8%, var(--app-card-bg));
+  border-radius: 14px;
+}
+
+.metric-label {
+  color: var(--app-text-secondary);
+}
+
+.metric strong {
+  font-size: clamp(2rem, 5vw, 2.9rem);
+  line-height: 1;
+}
+
+.metric small {
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.insight-card.alert {
+  border-color: var(--app-error);
+}
+
+.insight-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--app-success);
+  font-size: 1.1rem;
+}
+
+.alert .insight-heading {
+  color: var(--app-error);
+}
+
+.insight-card p {
+  line-height: 1.6;
+}
+
+.insight-card small {
+  color: var(--app-text-secondary);
 }
 
 .status-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 8px;
+  margin-top: 22px;
 }
 
 .label {
@@ -71,4 +150,9 @@
 
 :host-context(body.dark-theme) .loading-overlay {
   background: rgb(0 0 0 / 42%);
+}
+
+@media (max-width: 560px) {
+  .light-wrap { padding: 24px 14px 48px; }
+  .metrics { grid-template-columns: 1fr; }
 }

@@ -8,6 +8,9 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { LightService } from '../infrastructure/adapter/light.service';
 import { LightState } from '../domain/light.model';
+import { DemoDeviceStore } from '../../../core/demo/demo-device.store';
+import { AuthService } from '../../../core/auth/auth.service';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-light-page',
@@ -26,8 +29,15 @@ import { LightState } from '../domain/light.model';
 export class LightPageComponent implements OnInit {
   private readonly lightService = inject(LightService);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly demoDevice = inject(DemoDeviceStore);
+  private readonly authService = inject(AuthService);
 
   readonly deviceId = '001';
+  readonly isDemo = environment.demoMode;
+  readonly demoUser = this.authService.demoUser;
+  readonly reading = this.demoDevice.reading;
+  readonly hasAlert = this.demoDevice.hasAlert;
+  readonly explanation = this.demoDevice.explanation;
   readonly state = signal<LightState | null>(null);
   readonly lastUpdate = signal<string | null>(null);
   readonly loading = signal(false);
@@ -35,6 +45,16 @@ export class LightPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.refresh();
+  }
+
+  simulateAnomaly(): void {
+    this.demoDevice.simulateAnomaly();
+    this.snackBar.open('Anomalía simulada: revisa la alerta.', 'Cerrar', { duration: 3000 });
+  }
+
+  resetReadings(): void {
+    this.demoDevice.resetReadings();
+    this.snackBar.open('Lecturas de prueba restablecidas.', 'Cerrar', { duration: 2500 });
   }
 
   refresh(): void {

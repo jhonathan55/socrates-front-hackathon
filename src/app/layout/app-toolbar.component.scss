@@ -17,3 +17,18 @@
 .spacer {
   flex: 1;
 }
+
+.demo-badge {
+  margin-left: 12px;
+  padding: 3px 9px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+@media (max-width: 540px) {
+  .brand { font-size: 0.9rem; }
+  .demo-badge { display: none; }
+}

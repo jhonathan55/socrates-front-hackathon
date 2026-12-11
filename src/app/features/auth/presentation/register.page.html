@@ -2,7 +2,7 @@
   <mat-card class="auth-card">
     <mat-card-header>
       <mat-card-title id="register-title">Registro</mat-card-title>
-      <mat-card-subtitle>Crea una cuenta nueva</mat-card-subtitle>
+      <mat-card-subtitle>{{ isDemo ? 'Prueba el registro sin crear una cuenta real' : 'Crea una cuenta nueva' }}</mat-card-subtitle>
     </mat-card-header>
 
     <mat-card-content>
@@ -90,6 +90,10 @@
             }
           </mat-form-field>
         </div>
+
+        @if (isDemo) {
+          <p class="demo-hint">Usa datos ficticios. El perfil solo vive en esta pestaña y la contraseña no se guarda.</p>
+        }
 
         @if (errorMessage()) {
           <p class="error" role="alert">{{ errorMessage() }}</p>

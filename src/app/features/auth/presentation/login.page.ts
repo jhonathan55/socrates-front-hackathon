@@ -10,6 +10,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { AuthService } from '../../../core/auth/auth.service';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-login-page',
@@ -37,6 +38,7 @@ export class LoginPageComponent {
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly hidePassword = signal(true);
+  readonly isDemo = environment.demoMode;
 
   readonly form = this.formBuilder.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -45,6 +47,11 @@ export class LoginPageComponent {
 
   togglePassword(): void {
     this.hidePassword.update((hidden) => !hidden);
+  }
+
+  enterDemo(): void {
+    this.form.setValue({ email: 'demo@socrates.test', password: 'Demo123!' });
+    this.submit();
   }
 
   showError(controlName: 'email' | 'password', errorName: string): boolean {
@@ -64,7 +71,7 @@ export class LoginPageComponent {
     this.authService.login(this.form.getRawValue()).subscribe({
       next: () => {
         this.loading.set(false);
-        this.snackBar.open('Sesion iniciada correctamente.', 'Cerrar', {
+        this.snackBar.open(this.isDemo ? 'Sesión de prueba iniciada.' : 'Sesión iniciada correctamente.', 'Cerrar', {
           duration: 3000,
         });
         void this.router.navigate(['/light']);

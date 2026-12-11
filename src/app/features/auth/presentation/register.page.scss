@@ -34,6 +34,12 @@
   font-weight: 500;
 }
 
+.demo-hint {
+  color: var(--app-text-secondary);
+  margin: 0;
+  font-size: 0.88rem;
+}
+
 button mat-spinner {
   margin: 0 auto;
 }
